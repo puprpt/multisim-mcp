@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Multisim / MCP installer artifacts
+.install/
+*.client.toml
+multisim.client.toml
+
+# Local configs & secrets
+.env
+*.local.toml
+
+# OS
+Thumbs.db
+.DS_Store
