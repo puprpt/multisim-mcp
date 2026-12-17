@@ -8,7 +8,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/Skill-Claude%20Code%20%2F%20Codex-8b5cf6?style=for-the-badge&logo=anthropic&logoColor=white" alt="Skill">
-  <img src="https://img.shields.io/badge/Multisim-14.3.3%20Patch%203-2563eb?style=for-the-badge" alt="Multisim">
+  <img src="https://img.shields.io/badge/Multisim-Version%20Adaptive-2563eb?style=for-the-badge" alt="Multisim">
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-10b981?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
   <img src="https://img.shields.io/badge/Python-%E2%89%A53.11-3776ab?style=for-the-badge&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="MIT">
@@ -78,11 +78,13 @@
 .\scripts\preflight.ps1
 ```
 
-先跑一份本地就绪报告。**在用户明确授权安装之前，不要运行安装器。**
+先跑一份本地就绪报告。脚本会输出 `full_native`、`native_f5_only`、`native_base`、`com_candidate`、`offline_candidate`、`com_setup_required`、`offline_setup_required` 或 `blocked` 路线及下一步。`com_candidate` / `offline_candidate` 必须先完成一次性烟雾测试，之后才分别升级为 `com_only` / `offline_only` 的操作路线。**在用户明确授权安装之前，不要运行安装器。**
 
 ### 2. 安装上游网关
 
-上游发布页下载并解压 **Source code (zip)**，在解压目录运行：
+上游完整安装器只接受其已验证的 `14.3.1500.0` 构建。若预检显示 `com_setup_required`，按 [`references/version-compatibility.md`](references/version-compatibility.md) 在授权后手动建立 64 位网关和 32 位 COM 环境，不修改 Native 指纹校验。
+
+符合上游实机目标的构建可在仓库目录运行：
 
 ```powershell
 .\vendor\multisim-mcp\install.ps1
@@ -103,7 +105,7 @@
 1. **🚪 Gate 1 — 确定路由与前置条件**：确认当前会话实际暴露的 MCP 工具、后端运行时状态、所需器件 / 模型 / 输出格式是否被支持。缺依赖就停下来报告，绝不悄悄替换。
 2. **📝 Gate 2 — 冻结契约与证据模型**：确定交付路径、器件型号、参数与单位、验收方式；只建**一个**任务级临时工作副本，保护原始工程。
 3. **🧱 Gate 3 — 增量构建 / 修改**：一次一个连贯编辑批次，批次前存档、批次后核对引脚与整图；预览优先于直接改动，过期 `plan_id` 一律作废重来。
-4. **✅ Gate 4 — 三维验收**：**电气**（原生引脚 / 网表 / 网组）· **视觉**（整图正常比例检查标签、交叉、节点、可读性）· **行为**（从最终存档文件运行仿真并记录实测值）。
+4. **✅ Gate 4 — 三维验收**：**电气**（原生引脚 / 网表 / 网组）· **视觉**（整图正常比例检查标签、交叉、节点、可读性）· **行为**（从最终存档文件运行仿真并记录实测值）。不同兼容路线只声明该路线实际取得的证据。
 
 ### ⚖️ 证据规则（核心原则）
 
@@ -125,6 +127,7 @@ multisim-mcp/
 │   └── openai.yaml          # Codex / OpenAI Agent 接口描述
 ├── references/              # 按需加载的分领域指引
 │   ├── setup-and-recovery.md
+│   ├── version-compatibility.md
 │   ├── tool-routing.md
 │   ├── layout-and-routing.md
 │   ├── reference-image-routing.md
@@ -138,7 +141,10 @@ multisim-mcp/
 
 ## 🖥️ 兼容性与限制
 
-- ✅ 实机支持 **64 位 Windows** 上的 **32 位 NI Multisim `14.3.3.0`**（`multisim.exe` 文件版本 `14.3.1500.0`）。
+- ✅ **完整 Native + F5 路线**的实机目标是 64 位 Windows 上的 32 位 NI Multisim `14.3.3.0`（`multisim.exe` 文件版本 `14.3.1500.0`）。
+- ✅ **版本自适应路线**：其他构建只要满足对应运行时证据，可使用 `native_f5_only` / `native_base`（受限 Native）、`com_candidate → com_only`（先烟雾测试，再使用 COM 网表/分析/仪表）或 `offline_candidate → offline_only`（先确认工具与路径，再使用 XML/美化/位置与参数/SPICE/ngspice 文件工具）。
+- ⚠️ **其他版本不保证 Native/F5**：只有当前后端自己报告的 `basic_ok` / `f5_logic_compatible` 才能放行；不会绕过许可证、模块指纹、DLL 校验或安装器限制。
+- ⚠️ **COM/离线生成文件需复核**：在未验证构建上先用已知工程做烟雾测试，并在本机 Multisim 中重新打开生成的 `.ms14`。
 - ⚠️ 自动拨开关 / 读灯仅支持 `INTERACTIVE_DIGITAL_CONSTANT` 与 `PROBE_DIG_RED`。
 - ⚠️ 布线规划比较有限的候选方案，建议在工程副本上审阅结果。
 - ⚠️ 时序特性、复杂反馈与人工布线区域需单独验证。
@@ -153,7 +159,7 @@ multisim-mcp/
 
 ## 📄 许可证
 
-上游网关采用 [MIT 许可](vendor/multisim-mcp/LICENSE)。使用前需自行安装并激活 NI Multisim。Frida、非公开接口及上游依赖见 [第三方声明](vendor/multisim-mcp/THIRD_PARTY_NOTICES.md)。
+上游网关采用 [MIT 许可](vendor/multisim-mcp/LICENSE)。使用前需自行安装并合法授权 NI Multisim；Skill 不提供或支持绕过激活、修改受验证模块或伪造兼容结果。Frida、非公开接口及上游依赖见 [第三方声明](vendor/multisim-mcp/THIRD_PARTY_NOTICES.md)。
 
 ---
 

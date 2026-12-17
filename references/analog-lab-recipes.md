@@ -1,5 +1,7 @@
 # Analog lab simulation recipes
 
+These recipes assume a `full_native` route unless a step explicitly names COM. On `native_f5_only`, use only advertised Native/F5 steps. On `native_base`, use only the advertised Native analysis steps and no automatic F5. On `com_only` or `offline_only`, use the corresponding COM/offline analyses that are actually advertised and mark missing Native/Grapher/instrument steps as unavailable rather than simulating a result.
+
 These recipes preserve the lab workflows documented in `vendor/multisim-mcp/QUICKSTART.md`. Use the user's actual experiment sheet for component values, model definitions, and acceptance criteria.
 
 ## Common-source amplifier

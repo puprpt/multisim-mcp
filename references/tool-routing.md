@@ -13,6 +13,19 @@ The gateway exposes `native_*`, `com_*`, gateway helpers, and optionally queued/
 
 Do not use COM merely because a Native preview is inconvenient. Do not assume Native and COM share the same active document; they operate on files.
 
+## Route-gated tool access
+
+Use the route from `preflight.ps1` and runtime status:
+
+- `full_native`: all advertised Native, F5, and live COM tools; offline tools require their own passing disposable offline smoke operation.
+- `native_f5_only`: advertised Native/F5 tools; COM live tools require a separate passing smoke test.
+- `native_base`: advertised Native tools and non-F5 capabilities; fully smoke-tested COM tools may be added when advertised, and offline tools remain independent candidates until smoke-tested. Do not call `native_verify_f5_cases` or logic-I/O tools.
+- `com_candidate`: run the mandatory smoke test first; after it passes, operate as `com_only` using only advertised `com_*` and gateway job tools.
+- `com_only`: advertised live `com_*` and eligible gateway job tools. Use an OS-level copy for mutation, `com_open_circuit` for live work, and `com_report_netlist` plus COM analyses for evidence. Offline codec/ngspice tools still need a separate disposable smoke operation. `handoff_to_com` is unavailable because it must start from a verified active Native document.
+- `offline_candidate` / `offline_only`: confirm advertised file tools and pass one disposable smoke operation; then use only file tools and offline jobs, with no live `com_open_circuit`, `com_run_*`, or Native calls.
+
+`setup_required` or `blocked` routes require remediation before circuit mutation. Never infer tool availability from a product version number.
+
 ## Tool groups
 
 ### Status and discovery
@@ -79,6 +92,7 @@ See `simulation-and-jobs.md` for supported parts, timing, and cleanup rules.
 
 ### COM and handoff
 
+- `handoff_to_com` and the bullets below apply only when Native base is verified, COM has passed its smoke test, and the handoff tool plus required native/COM tools are advertised. On `com_only`, call `com_open_circuit` directly on the task copy.
 - Before `handoff_to_com`, save the task file, close/discard the isolated scratch copy with its exact `discard_copy_path`, reopen the saved task file with `native_open_circuit`, and verify the active Native path. `handoff_to_com` rejects an isolated working copy.
 - `handoff_to_com`: validates the active non-isolated source, stops/saves/releases Native, connects COM, and opens the same file. Inspect returned `stage`, confirmation fields, `saved_path`, `opened_path`, and `recovery` on partial failure.
 - `com_open_circuit`, `com_connect`, `com_disconnect`, `com_enum_components`, `com_enum_inputs`, `com_enum_outputs`: COM session and inventory.
@@ -98,12 +112,12 @@ Keep job IDs. Cancel and wait for parameter restoration before editing the same 
 
 ## Safe call sequence
 
-1. Discover status and tools.
-2. Read current project state.
-3. Create/open one working copy.
-4. Apply one coherent edit or reviewed plan.
-5. Check pins/nets and complete drawing.
-6. Save the candidate to its absolute deliverable path with reopen verification.
-7. Close/discard the isolated scratch copy if needed, reopen the saved deliverable with `native_open_circuit`, and verify it.
-8. Run electrical, visual, and behavioral checks on that reopened file or document a justified behavioral reuse.
-9. Report exact paths and evidence.
+1. Run preflight when available; establish the route from runtime status and the advertised tool list.
+2. Read current project state through a tool the route actually offers.
+3. On Native routes, create/open one Native working copy. On COM/offline routes, make one task-owned OS file copy.
+4. Apply only edits supported by that route, one coherent change at a time.
+5. Check the strongest electrical and visual evidence the route provides; mark unavailable dimensions as pending instead of guessing.
+6. Save/write the candidate to its absolute deliverable path. Native routes use `native_save_copy`; COM/offline tools must write to a new requested output.
+7. Reopen through `native_open_circuit`, `com_open_circuit`, or the installed Multisim GUI according to the verified route.
+8. Run behavioral checks supported by the route or document a justified reuse/limitation.
+9. Disconnect COM/close scratch state, then report the exact route, paths, evidence, and remaining gaps.

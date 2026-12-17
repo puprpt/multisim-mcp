@@ -2,6 +2,7 @@
 
 ## Before any simulation
 
+- Use the route from `preflight.ps1`, runtime status, and any mandatory candidate smoke test. `full_native` can run Native F5 and Native numerical tools; `native_f5_only` can run advertised Native/F5 tools; `native_base` must skip F5 automation; `com_candidate` must smoke-test before `com_only` analyses; `offline_candidate` must verify tools/smoke before `offline_only` jobs. Never claim live Multisim behavior from offline jobs.
 - Prefer the final saved deliverable or a verified working copy whose pins and parameters match it.
 - Stop interactive simulation before numerical analysis, settings changes that require stopped state, or editing.
 - Confirm units and definitions before substituting amplitudes, frequencies, resistance, capacitance, or expected values.
@@ -9,6 +10,8 @@
 - Keep the completed timing/settings from a previous verified circuit only when component parameters and pin-to-net assignments are unchanged.
 
 ## Live F5 logic
+
+Use this section only on a `full_native` or `native_f5_only` route, or when runtime explicitly reports the required interactive/logic tools. On `native_base`, F5 compatibility is absent or unproven; do not call these tools. On `com_only`, use a configured COM/transient check such as `com_verify_logic_cases` if advertised, or state that live F5 verification is unavailable. For multi-output COM logic cases, synchronized sampling and `com_run_transient_outputs` must be advertised; a single-output case may use the `com_run_transient` fallback when advertised.
 
 `native_verify_f5_cases` automates live switches/indicators and compares observed states with an expected truth table.
 
@@ -46,6 +49,8 @@ Rules and pitfalls:
 
 ### Native analyses
 
+These tools are available only when advertised by the Native route. On `com_only`, use `com_run_dc_operating_point`, `com_run_transient`, `com_run_transient_outputs`, `com_run_ac_sweep`, `com_report_netlist`, and instrument tools that the COM backend actually exposes.
+
 Common entry points:
 
 - `native_run_analysis`: operating point or transient as supported.
@@ -73,6 +78,8 @@ Waveform/result tools:
 Use the measurement that matches the analysis domain. Bode/cutoff gain/phase needs AC data; 10-90% edges need transient data; operating-point voltage/current uses the one-point result.
 
 ### Native Grapher
+
+Grapher capture requires the specific Native profile and is not part of the base Native or COM-only promise. If the tool is absent or rejects the build profile, use RAW waveform measurements or an advertised COM/instrument path; do not claim a native Grapher capture.
 
 Workflow:
 
@@ -143,6 +150,8 @@ Limits:
 - `native_run_workflow` supports multi-stage work with status/control/resume; it does not automatically requeue across service crashes.
 
 ### Durable gateway queue
+
+The queue's `tool` field is a fixed allowlist. It is independent of version claims: submit only a tool the current gateway advertises and the preflight route supports. Codec/ngspice queue tools also require the independent disposable offline smoke operation; a live Native or COM smoke does not validate those engines.
 
 `submit_job` takes a saved absolute `.ms14`, a tool name from its fixed enum, and tool arguments. The ten allowed tools are:
 

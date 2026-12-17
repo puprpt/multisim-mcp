@@ -1,5 +1,7 @@
 # Layout, placement, and routing
 
+This entire guide applies only after a Native base runtime is verified (`full_native`, `native_f5_only`, or `native_base`). Never call `native_plan_*`, `native_check_layout`, or other Native layout tools on a `com_candidate`, `com_only`, `offline_candidate`, `offline_only`, or blocked route.
+
 Use this guide before moving parts, rearranging wires, or judging whether a schematic is clean.
 
 ## Start from the complete drawing

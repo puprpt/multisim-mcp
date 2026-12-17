@@ -1,5 +1,7 @@
 # Reference-image routing
 
+Use this mode only on a verified Native route (`full_native`, `native_f5_only`, or `native_base`). `com_candidate` / `com_only`, `offline_candidate` / `offline_only`, and blocked routes lack Native placement, wiring previews, and reliable Native image inspection; state that limitation instead of imitating these calls.
+
 Use this mode when recreating or auditing a Multisim schematic from a reference image. Treat the reference image, any imported project, and the target project as separate evidence.
 
 ## Three independent proofs

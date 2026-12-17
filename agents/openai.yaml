@@ -1,4 +1,4 @@
 interface:
   display_name: "Multisim MCP"
-  short_description: "Reliable NI Multisim circuit creation and verification"
-  default_prompt: "Use $multisim-mcp to build, verify, simulate, and deliver this NI Multisim circuit."
+  short_description: "Version-adaptive NI Multisim circuit automation and verification"
+  default_prompt: "Use $multisim-mcp to detect this Multisim build's verified route and then build, verify, simulate, and deliver this circuit."

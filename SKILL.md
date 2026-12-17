@@ -1,8 +1,8 @@
 ---
 name: multisim-mcp
-description: Operate the multisim_unified MCP server to create, edit, route, verify, simulate, and deliver NI Multisim .ms14 circuits. Use for schematic construction, layout audits, F5 logic checks, analog lab analyses, Grapher or instrument work, background experiments, and COM handoff; not for unrelated SPICE-only work.
+description: Operate multisim_unified MCP tools across runtime-verified capability routes to create, edit, route, verify, simulate, or inspect NI Multisim .ms14 circuits. Use for Native editing, F5 logic, COM analysis, instrument work, or offline jobs across compatible Multisim builds; not for unrelated SPICE-only work or bypassing licensing or integrity checks.
 metadata:
-  short-description: Reliable NI Multisim circuit creation and verification
+  short-description: Version-adaptive NI Multisim workflow with verified capability routes
   upstream-repository: https://github.com/zixuanguo89/multisim-mcp
   upstream-commit: 671eefcc36f0f4ab24cc6650badb37e77a8d744a
 ---
@@ -24,6 +24,7 @@ Base consequential edits on actual pins, net groups, saved state, and tool resul
 
 ## Load only the guidance needed
 
+- Read [references/version-compatibility.md](references/version-compatibility.md) at the start of version-sensitive work or whenever Native, COM, Python, or a tool is reported incompatible or unavailable.
 - Read [references/setup-and-recovery.md](references/setup-and-recovery.md) before installation, when a backend is unavailable, or when a tool reports incompatibility.
 - Read [references/tool-routing.md](references/tool-routing.md) before choosing among Native, COM, offline, and queued tools or when managing project lifecycle.
 - Read [references/layout-and-routing.md](references/layout-and-routing.md) before placement, wiring, or layout repair. If recreating a reference image, also read [references/reference-image-routing.md](references/reference-image-routing.md).
@@ -33,11 +34,19 @@ Base consequential edits on actual pins, net groups, saved state, and tool resul
 
 ## Gate 1: Establish the route and prerequisites
 
-1. Inspect the MCP tools actually exposed in this session. Do not call an unlisted tool or assume an optional capability exists.
-2. Prefer Native for schematic editing, layout inspection, F5 interactive checks, and supported numerical analyses. Use COM only for a required COM-only capability, an explicit request, a handoff, or an independent cross-check. Use offline tools for file conversion or batch jobs that do not need an open editor.
-3. Confirm `gateway_status` and the relevant backend runtime status when starting a session or after an error. A disconnected backend cannot mutate the circuit. Restart the gateway after repairing a disconnected backend so the tool list can refresh.
-4. Confirm the requested Multisim parts, models, analyses, and output formats are supported. The real-machine Native path targets 64-bit Windows with 32-bit NI Multisim 14.3.3 Patch 3 (`multisim.exe` file version `14.3.1500.0`).
-5. Stop before editing if a required part/model, compatible backend, instrument asset, or output capability is missing. Report the precise dependency instead of substituting silently.
+1. When filesystem access is available, run `scripts/preflight.ps1` and start with its `summary.route`. Read `version-compatibility.md` whenever the route is not `full_native` or the installed build differs from the tested target.
+2. Inspect the MCP tools actually exposed in this session. Never call an unlisted tool or assume an optional capability exists.
+3. Confirm `gateway_status` and per-backend runtime status when starting or after an error. Use the route rules:
+   - `full_native`: Native base/F5, COM runtime, and synchronized COM transient are verified; use advertised Native, F5, and live COM tools. Offline tools require a separate disposable offline smoke operation.
+   - `native_f5_only`: Native base and F5 are verified but the full COM combination is not; use advertised Native/F5 tools and add COM only after an independent smoke test.
+   - `native_base`: use advertised Native editing/layout/numerical tools; do not claim F5 automation. COM is additive only after its mandatory smoke test and only when advertised.
+   - `com_candidate`: before bulk work, run the COM smoke test in `version-compatibility.md` on a disposable copy. Only after it passes operate as `com_only` using advertised live `com_*` tools; offline codec/ngspice tools still require their own disposable smoke operation. Never call Native mutation/layout/F5 tools or `handoff_to_com` in a COM-only session.
+   - `offline_candidate`: confirm the advertised offline tools and pass one disposable smoke operation before operating as `offline_only`; do not make live editor or behavioral claims.
+   - `com_setup_required`, `offline_setup_required`, `setup_required`, or `blocked`: do not mutate a circuit until the missing prerequisite is installed/configured or the user accepts a narrower verified route that still meets the task.
+4. Treat runtime results as stronger than version names. A newer or different build may use Native tools if the current backend explicitly reports them compatible; conversely, a matching version filename does not replace actual runtime checks.
+5. Prefer Native on Native-capable routes. Use COM for COM-only capability, an explicit request, an independent cross-check, or the entire workflow when it is the highest verified route. Use offline tools for file conversion and batch work that need no live editor.
+6. Stop before editing if a required part/model, backend capability, instrument asset, or output format is missing. Report the exact gap instead of substituting silently or pretending a lower route provides the missing proof.
+7. Use an authorized, licensed installation. Never bypass activation, module fingerprints, DLL validation, or other integrity controls.
 
 ## Gate 2: Freeze the contract and evidence model
 
@@ -50,11 +59,13 @@ Before mutation, fix these items from the user's request and available artifacts
 
 Create or open exactly one task-scoped temporary working copy:
 
-- For an existing project, use `native_open_copy` without `output_path` unless the user requested a specific working path.
-- For a new project, use `native_create_circuit` without `output_path` for the draft, then save the finished deliverable to its final path.
+- On Native-capable routes, open an existing project with `native_open_copy` without `output_path`; create a new draft with `native_create_circuit` without `output_path`.
+- On `com_candidate` / `com_only` or `offline_candidate` / `offline_only` routes, copy the original `.ms14` into the task temp directory at the OS level and operate only on that copy. Do not invent Native scratch-copy calls.
 - Keep all trial exports and checkpoints in that same task-owned temporary directory. Do not create a new scratch copy for every attempt.
 
 ## Gate 3: Build or modify incrementally
+
+On Native-capable routes:
 
 1. Search the Native library for the exact requested part. Preserve the returned part name, group, family, model identity, orientation, and hidden supplies. Use explicit SI values in tool arguments.
 2. Place and orient parts from their actual pin positions before routing. Keep power and ground leads short, group stages by signal path, and reserve room for buses and branches.
@@ -64,30 +75,41 @@ Create or open exactly one task-scoped temporary working copy:
 6. Never repair a layout by guessing wire IDs, coordinates, junctions, or internal serialized fields. Re-read native state and regenerate the relevant plan.
 7. For a COM handoff, an isolated comparison copy is not eligible. Save the task copy to the file you intend to hand off, close/discard the isolated scratch copy with its exact `discard_copy_path`, reopen the saved task file with `native_open_circuit`, confirm it is the active non-isolated document, and only then call `handoff_to_com`. A profile must expose `native_open_circuit`; the `daily` profile hides it.
 
+On `com_candidate` / `com_only` or `offline_candidate` / `offline_only` routes:
+
+- Make only changes supported by the advertised tool schema and verified route. Use new absolute output paths; preserve the original file.
+- COM can inspect/netlist/simulate an existing saved design. `com_create_schematic_from_netlist` is available only when its tool, codec, and local template pack are configured; validate the generated `.ms14` in Multisim before treating it as a schematic deliverable.
+- COM-only operation does not provide Native placement planning, reference routing, automatic F5 toggling, or Native image inspection. If those are required, report the gap or use the installed Multisim interface explicitly.
+
 ## Gate 4: Verify all three dimensions
 
 ### Save and reopen first
 
-Save the candidate deliverable to its final absolute `.ms14` path with `native_save_copy` and keep reopen verification enabled. The active scratch document is not the deliverable. If you are in comparison-copy mode, close/discard the isolated scratch copy with its exact `discard_copy_path`, then reopen the saved deliverable with `native_open_circuit`. If any later check fails, return to Gate 3 and repeat save, reopen, and affected verification.
+- Native routes: save the candidate to its final absolute `.ms14` path with `native_save_copy` and keep reopen verification enabled. The active scratch document is not the deliverable. If in comparison-copy mode, close/discard the isolated scratch copy with its exact `discard_copy_path`, then reopen the saved deliverable with `native_open_circuit`.
+- COM routes (after the candidate smoke gate passes): write final outputs to their requested new absolute paths, reopen the `.ms14` with `com_open_circuit`, and inspect the returned file/state. Disconnect COM after use.
+- Offline routes (after the candidate smoke gate passes): ensure each tool wrote a distinct final path, but do not claim live reopen verification until the file is opened in a verified COM or Native route.
+- If any later check fails, return to the build/edit step and repeat output/reopen/verification.
 
 ### Electrical
 
-- Verify actual native pins, nets, or netlist on the reopened saved deliverable.
-- When exact expected groups are known, use `native_verify_schematic_nets` with the independently derived expected nets and exact matching where appropriate.
+- On Native routes, verify actual native pins, nets, or netlist on the reopened saved deliverable. When exact expected groups are known, use `native_verify_schematic_nets` with independently derived expected nets and exact matching where appropriate.
+- On `com_only` routes, use `com_report_netlist` and enumerate components/inputs/outputs on the reopened task copy. On `offline_only` routes, an encode/beautify success is not electrical proof.
 - Check for unintended joins, splits, missing pins, extra pins, floating control pins, hidden power mismatches, and VCC/GND or reset/supply shorts.
 - Follow every requested input through to its outputs, then inspect power, feedback, clocks, and resets.
 
 ### Visual
 
-- Inspect the complete native drawing at normal scale before delivery. Check labels, crossings, junction dots, crowded parallel lines, detached-looking wire segments, clipping, and readability.
+- On Native-capable routes, inspect the complete drawing at normal scale before delivery. Check labels, crossings, junction dots, crowded parallel lines, detached-looking wire segments, clipping, and readability.
 - Use the same region and scale for before/after comparison. If an export or client image shows a suspicious gap or displacement, inspect the live schematic at that location and compare another export scale before changing wiring.
-- Do not claim pixel identity or clean layout without actually inspecting the final saved project.
+- On COM/offline-only routes, inspect any real image produced by an advertised tool or the installed Multisim interface. If none exists, state that visual review is pending; do not claim clean layout from a netlist or encoded file.
 
 ### Behavioral
 
 - Run the requested verification from the final saved file. If only layout changed and component parameters plus pin-to-net assignments are unchanged, a prior behavioral result may be reused explicitly.
-- Use `native_verify_f5_cases` or the interactive tools for live F5 logic, and Native numerical tools for operating point, transient, AC, DC sweep, waveform, or lab-response results. Stop interactive simulation before numerical analysis.
-- Use COM numerical verification or handoff only when it is needed, requested, or serves as an independent cross-check. Reopen and inspect any file produced by a handoff before continuing Native edits.
+- On `full_native` or `native_f5_only`, use `native_verify_f5_cases` or interactive tools for live logic when advertised and Native numerical tools for supported analyses. On `native_base`, use only the advertised non-F5 Native analyses and do not claim automatic F5 verification.
+- On `com_only`, use `com_run_dc_operating_point`, `com_run_transient`, `com_run_transient_outputs`, `com_run_ac_sweep`, and `com_verify_logic_cases` only when advertised and supported by runtime checks.
+- On `offline_only`, ngspice results describe the extracted/extruded netlist job, not verified Multisim GUI behavior. Report that limitation.
+- Reopen and inspect any file produced by a handoff before continuing Native edits.
 - Record the observed values and units. Do not fill gaps from theory when the tool did not produce or measure them.
 
 ### Deliverable
@@ -100,7 +122,9 @@ Save the candidate deliverable to its final absolute `.ms14` path with `native_s
 
 - `available` is not the same as `reachable`: a busy backend may remain connected but miss the 0.5-second `gateway_status` ping. Do not launch a conflicting operation while a stateful call is still running.
 - `backend_unavailable` or `tool_unavailable`: stop the affected path, check the diagnostic report and exposed tool list, and restart the gateway after repair.
-- Incompatible build/fingerprint: do not bypass validation. Mark the affected capability unsupported and use only a separately supported path or report the blocker.
+- Incompatible build/fingerprint: do not bypass validation. A failed higher route may downgrade only to `native_base`, `com_candidate`, or `offline_candidate`; promote a candidate to its operating `com_only` / `offline_only` route only after observing the corresponding smoke evidence. Otherwise report the blocker.
+- A version not listed in the upstream compatibility table is not automatically dead: route it through preflight, runtime status, and the smoke test in `version-compatibility.md`. Equally, do not promote it to Native/F5 from version appearance alone.
+- Do not silently narrow the user's required proof. If a COM/offline route cannot supply the requested F5, layout, or visual verification, state that gap and stop at unverified delivery if the user still wants the partial artifact.
 - Stale or rejected `plan_id`: discard it and generate a fresh preview from current native state.
 - Rolled-back layout/edit: inspect terminal groups and layout findings, then correct placement or grouping. Do not reapply the same stale or failed operation unchanged.
 - Timeout or cancellation during handoff/save: the partial step may have completed. Check the stage fields, files on disk, and active project before retrying.
@@ -108,4 +132,4 @@ Save the candidate deliverable to its final absolute `.ms14` path with `native_s
 
 ## Final response
 
-Report the exact delivered paths, what was checked electrically, visually, and behaviorally, the key measured results with units, and any remaining ambiguity or unverified behavior. Distinguish real Multisim evidence from repository unit tests.
+Report the operating route (`full_native`, `native_f5_only`, `native_base`, `com_only`, or `offline_only`), any candidate smoke evidence that raised a candidate route, the exact delivered paths, what was checked electrically, visually, and behaviorally, the key measured results with units, and any remaining ambiguity or unverified behavior. Distinguish real Multisim evidence from repository unit tests.
