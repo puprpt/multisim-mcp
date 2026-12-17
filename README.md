@@ -38,7 +38,7 @@
 | 能力 | 说明 |
 | :--- | :--- |
 | 🔌 **原生编辑** | 从 Multisim 主数据库查找并放置指定型号器件，保存可编辑的 `.ms14`，用原生网表核对连接 |
-| 🧭 **排版与布线** | 整图规划 / 局部重排 / 预览对比 / 应用后核对，减少折弯、交叉与过密平行线 |
+| 🧭 **排版与布线** | 默认采用紧凑梯形风格：上电源、下地、左到右信号链、按列对齐级联、局部竖向支路；整图规划 / 局部重排 / 预览对比 / 应用后核对 |
 | 🕹️ **交互仿真** | 运行 F5 交互仿真，逐组拨动开关读取真实灯态并对照真值表 |
 | 📊 **数值分析** | 直流工作点、直流扫描、瞬态、交流分析，输出 RAW / CSV |
 | 📈 **波形与仪器** | Grapher 截图、峰峰值 / 频率 / RMS / 增益相位测量、波特图导出 |
@@ -129,10 +129,13 @@ multisim-mcp/
 │   ├── setup-and-recovery.md
 │   ├── version-compatibility.md
 │   ├── tool-routing.md
+│   ├── concise-layout-style.md
 │   ├── layout-and-routing.md
 │   ├── reference-image-routing.md
 │   ├── simulation-and-jobs.md
 │   └── analog-lab-recipes.md
+├── assets/
+│   └── layout-examples/     # 简洁参考图与绕线反例
 ├── scripts/
 │   └── preflight.ps1        # 只读本地就绪报告
 └── vendor/

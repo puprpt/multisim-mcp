@@ -1,8 +1,8 @@
 ---
 name: multisim-mcp
-description: Operate multisim_unified MCP tools across runtime-verified capability routes to create, edit, route, verify, simulate, or inspect NI Multisim .ms14 circuits. Use for Native editing, F5 logic, COM analysis, instrument work, or offline jobs across compatible Multisim builds; not for unrelated SPICE-only work or bypassing licensing or integrity checks.
+description: Operate multisim_unified MCP tools across runtime-verified capability routes to create, edit, route, verify, simulate, or inspect NI Multisim .ms14 circuits, using compact rail-and-column layouts for analog schematics. Use for Native editing, F5 logic, COM analysis, instrument work, or offline jobs across compatible Multisim builds; not for unrelated SPICE-only work or bypassing licensing or integrity checks.
 metadata:
-  short-description: Version-adaptive NI Multisim workflow with verified capability routes
+  short-description: Version-adaptive NI Multisim workflow with compact, verified layouts
   upstream-repository: https://github.com/zixuanguo89/multisim-mcp
   upstream-commit: 671eefcc36f0f4ab24cc6650badb37e77a8d744a
 ---
@@ -27,6 +27,7 @@ Base consequential edits on actual pins, net groups, saved state, and tool resul
 - Read [references/version-compatibility.md](references/version-compatibility.md) at the start of version-sensitive work or whenever Native, COM, Python, or a tool is reported incompatible or unavailable.
 - Read [references/setup-and-recovery.md](references/setup-and-recovery.md) before installation, when a backend is unavailable, or when a tool reports incompatibility.
 - Read [references/tool-routing.md](references/tool-routing.md) before choosing among Native, COM, offline, and queued tools or when managing project lifecycle.
+- Read [references/concise-layout-style.md](references/concise-layout-style.md) before laying out or reviewing any analog/discrete circuit, or whenever the user says the wiring is too long, excessive, or messy. Inspect its compact reference and overwired anti-pattern images.
 - Read [references/layout-and-routing.md](references/layout-and-routing.md) before placement, wiring, or layout repair. If recreating a reference image, also read [references/reference-image-routing.md](references/reference-image-routing.md).
 - Read [references/simulation-and-jobs.md](references/simulation-and-jobs.md) before interactive, numerical, Grapher, instrument, or background-job work.
 - For the analog experiments described in the upstream quick start, also read [references/analog-lab-recipes.md](references/analog-lab-recipes.md).
@@ -68,9 +69,9 @@ Create or open exactly one task-scoped temporary working copy:
 On Native-capable routes:
 
 1. Search the Native library for the exact requested part. Preserve the returned part name, group, family, model identity, orientation, and hidden supplies. Use explicit SI values in tool arguments.
-2. Place and orient parts from their actual pin positions before routing. Keep power and ground leads short, group stages by signal path, and reserve room for buses and branches.
+2. Place and orient parts from their actual pin positions before routing. For discrete analog sheets, default to the user's compact ladder style: supply across the top, ground across the bottom, one left-to-right signal chain, stages aligned in columns, series parts on the signal corridor, loads/biases on short vertical branches, and instruments in an open right-side margin. Do not scatter parts around the perimeter.
 3. Make one coherent edit batch at a time. Save a recoverable checkpoint before a bulk layout change. After each batch, inspect the affected pins/nets and the complete sheet drawing before continuing.
-4. For layout work, always call `native_export_image` without `output_path` first and inspect the full schematic. Use `region` only for local detail. If the returned image is unavailable to the model, open the exported image with a viewer or mark visual review as pending.
+4. For layout work, always call `native_export_image` without `output_path` first and inspect the full schematic. Use `region` only for local detail. Reject a candidate that wraps a signal around the bottom/perimeter, encloses a large empty rectangle, runs long unrelated parallel lanes, or adds more bends than a simple column layout. If the returned image is unavailable to the model, open the exported image with a viewer or mark visual review as pending.
 5. Prefer previewing a temporary plan over direct mutation. Apply a plan only on the same working copy that produced its `plan_id`; any document change can make the plan stale. Apply does not save, and automatic rollback is a failure signal, not permission to force the edit.
 6. Never repair a layout by guessing wire IDs, coordinates, junctions, or internal serialized fields. Re-read native state and regenerate the relevant plan.
 7. For a COM handoff, an isolated comparison copy is not eligible. Save the task copy to the file you intend to hand off, close/discard the isolated scratch copy with its exact `discard_copy_path`, reopen the saved task file with `native_open_circuit`, confirm it is the active non-isolated document, and only then call `handoff_to_com`. A profile must expose `native_open_circuit`; the `daily` profile hides it.
@@ -102,6 +103,7 @@ On `com_candidate` / `com_only` or `offline_candidate` / `offline_only` routes:
 - On Native-capable routes, inspect the complete drawing at normal scale before delivery. Check labels, crossings, junction dots, crowded parallel lines, detached-looking wire segments, clipping, and readability.
 - Use the same region and scale for before/after comparison. If an export or client image shows a suspicious gap or displacement, inspect the live schematic at that location and compare another export scale before changing wiring.
 - On COM/offline-only routes, inspect any real image produced by an advertised tool or the installed Multisim interface. If none exists, state that visual review is pending; do not claim clean layout from a netlist or encoded file.
+- Compare every analog/discrete sheet against the compact reference: top/bottom rails, monotonic left-to-right signal flow, aligned stages, local branches, and instruments outside the wiring corridors. A netlist-equivalent but peripherally wrapped drawing is not an acceptable final layout when a compact placement is possible.
 
 ### Behavioral
 

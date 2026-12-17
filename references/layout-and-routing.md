@@ -4,6 +4,18 @@ This entire guide applies only after a Native base runtime is verified (`full_na
 
 Use this guide before moving parts, rearranging wires, or judging whether a schematic is clean.
 
+## Default concise analog style
+
+For discrete analog and mixed analog/digital sheets, first read `concise-layout-style.md` and inspect its two reference images. Unless the user specifies another style, the compact ladder layout is the default:
+
+- positive supply on a straight top rail and ground on a straight bottom rail;
+- one monotonic left-to-right signal path through aligned stage columns;
+- series coupling/blocking elements on the signal row and loads/biases on short vertical branches;
+- local feedback/bias parts next to the stage they serve;
+- oscilloscopes/probes in an unused right-side margin, outside wiring corridors.
+
+Treat a long perimeter wrap, a signal wire enclosing a large empty rectangle, or scattered edge components as a placement failure. Re-place or re-group the parts before trying to simplify the wire.
+
 ## Start from the complete drawing
 
 1. Call `native_export_image` without `output_path` and inspect the whole active sheet at normal scale.
@@ -17,11 +29,13 @@ Use this guide before moving parts, rearranging wires, or judging whether a sche
 Place parts from their actual pin connections:
 
 - Group components by signal path and function. Keep successive stages aligned.
+- For analog stages, align repeated active devices and their load/bias columns. Prefer top/bottom rail taps over horizontal detours to remote parts.
 - Put frequently connected pins near each other and keep supply/ground leads short.
 - Reserve corridors for shared buses and branches before placing individual wires.
 - Leave at least two grid steps between long parallel tracks when space allows.
 - Align single-pin switches and indicators with the pins or junctions they serve.
 - Move parts when a wire must make a long detour or crowd a label. Re-read the new pin positions before rerouting.
+- Move a bias, coupling, load, or instrument block when it sits on the wrong side of its stage and forces a wrap-around route. Do not accept a long wire as a substitute for better placement.
 - Lock reference designators the user wants fixed with `fixed_refs` when a planner supports it.
 
 After part placement changes, reroute or repair affected wires. Do not leave old routes stretched to new terminal coordinates.
@@ -37,6 +51,7 @@ Use `native_plan_sheet_layout` for a full-sheet or multi-block rearrangement.
 - Set `wire_planned_nets: true` only when Native connections should be created with the placement plan. Without `planned_nets`, this option is invalid.
 - `supply_load_pins` targets loads already on the same existing rail; do not use it as a substitute for `planned_nets` on free pins.
 - Review `unrouted_connections`, conflict types, before/after metrics, and candidate tradeoffs. If no recommended plan exists, revise grouping/fixed refs/canvas instead of forcing a rejected candidate.
+- Evaluate every recommended plan visually before applying it. A plan that lowers one metric but creates a large perimeter loop, reverses stage flow, or buries an instrument inside a corridor is worse than the compact column arrangement.
 - Apply a reviewed `plan_id` with `native_apply_layout_plan` on the same working copy, then run layout checks and inspect the drawing.
 
 ## Choose the right repair planner
@@ -84,6 +99,7 @@ When using `native_edit_batch`, `native_connect_endpoints`, or route-repair oper
 
 - Start and end at current native connector/junction coordinates.
 - Use right-angle orthogonal segments. Avoid short doglegs, backtracking, self-intersection, and routes outside sheet bounds.
+- Prefer one straight vertical tap from a top/bottom rail to a branch. A signal that wraps around the outer perimeter to return to its own stage should trigger placement revision first.
 - A branch needs a native junction at the actual visible split point. Never rely on a touching line or crossing as a junction.
 - Do not route through component bodies, other terminals, or crowded labels.
 - In `route_wire`, use current endpoints and `repair_wire_geometry` if endpoint alignment is wrong.
@@ -123,6 +139,9 @@ When layout comparison is part of the deliverable:
 
 - Whole sheet is readable at normal scale.
 - Every requested part and label is present and legible.
+- Supply/ground rails read as top/bottom spines; the main signal flows left to right through aligned stages.
+- No signal wire makes a long perimeter return or encloses a large empty loop.
+- Instruments and labels sit outside dense corridors; series/shunt parts follow the signal-row/branch pattern.
 - Power/ground leads and feedback paths are direct and separated.
 - No wire passes through a symbol, pin label, or unrelated terminal.
 - No suspicious overlap, tiny dogleg, floating stub, or off-grid junction remains.

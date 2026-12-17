@@ -4,6 +4,8 @@ Use this mode only on a verified Native route (`full_native`, `native_f5_only`, 
 
 Use this mode when recreating or auditing a Multisim schematic from a reference image. Treat the reference image, any imported project, and the target project as separate evidence.
 
+For discrete analog circuits, also read `concise-layout-style.md`. When the user asks for a cleaner or more concise version rather than pixel copying, use its compact ladder grammar: rails top/bottom, stage columns left-to-right, local vertical branches, and instruments in a margin.
+
 ## Three independent proofs
 
 1. **Connectivity:** derive the expected pin-level nets from the image and user's specification, then compare them with the target `native_verify_schematic_nets` result.
